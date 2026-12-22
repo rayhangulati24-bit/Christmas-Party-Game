@@ -64,7 +64,7 @@ color:#ffd9e2;text-align:center;padding:8px 18px;border-radius:999px;font-size:1
 ul,ol{padding-left:22px;line-height:1.6}li{margin:5px 0}.guessSel{outline:3px solid #7fb800;outline-offset:2px}
 </style></head><body><div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v14-configcheck';
+const VERSION='2026-12-22-v15-loaderror';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -362,7 +362,7 @@ function render(){
   h+=hostPanel();
   $('#app').innerHTML=h;
 }
-(async()=>{ try{await loadRemote()}catch(e){saveMsg='could not load game — check config/schema';}
+(async()=>{ try{await loadRemote()}catch(e){saveMsg='could not load game ('+(e&&e.message||e)+') — check config/schema';}
   lastJSON=JSON.stringify(S); render();
   if(CFG)setInterval(async()=>{ const ae=document.activeElement;
     if(ae&&['INPUT','SELECT','TEXTAREA'].includes(ae.tagName))return;
