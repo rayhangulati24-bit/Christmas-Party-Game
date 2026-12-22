@@ -3,5 +3,5 @@
 // Without config.js the game runs in demo mode on one device only.
 window.GAME_CONFIG = {
   supabaseUrl: "https://fkoagconedrhukiivglb.supabase.co",
-  supabaseKey: "YOUR-ANON-PUBLIC-KEY"
+  supabaseKey: "sb_publishable__wrniJMdsadAgILBbCHsBA_AnJnzFYY"
 };
