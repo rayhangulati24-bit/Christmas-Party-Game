@@ -53,7 +53,7 @@ input:focus,select:focus{border-color:var(--pink2);box-shadow:0 0 0 4px rgba(255
 .task input[type=checkbox]{width:22px;height:22px;accent-color:#a30000;vertical-align:-5px;margin-right:8px}
 .done{text-decoration:line-through;opacity:.6}
 .role{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(64px,17vw,96px);line-height:.95;letter-spacing:.02em;text-transform:uppercase;
-background:linear-gradient(180deg,currentColor,rgba(0,0,0,.35));-webkit-background-clip:text;background-clip:text;color:transparent}
+color:#1a2e00;text-shadow:0 2px 0 rgba(255,255,255,.45)}
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:14px 0}
 .tile{aspect-ratio:1;border-radius:18px;border:1px solid rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
 background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.35));font-size:32px;transition:all .4s}
@@ -62,9 +62,28 @@ background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.35));font-si
 #status{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:5;background:rgba(10,0,4,.72);backdrop-filter:blur(10px);
 color:#ffd9e2;text-align:center;padding:8px 18px;border-radius:999px;font-size:12px;letter-spacing:.04em;border:1px solid rgba(255,194,212,.4);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 ul,ol{padding-left:22px;line-height:1.6}li{margin:5px 0}.guessSel{outline:3px solid #7fb800;outline-offset:2px}
-</style></head><body><div class="wrap" id="app"></div><div id="status"></div>
+#reveal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;
+background:radial-gradient(900px 600px at 50% 30%,#c40000,#4d0000 75%);color:#fff;padding:24px}
+#reveal.on{display:flex}
+#reveal .presents{letter-spacing:.5em;font-size:13px;color:#ffb9c9;text-transform:uppercase}
+#reveal .rayhan{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(64px,16vw,110px);line-height:.95;
+background:linear-gradient(180deg,#fff,#ffc2d4 55%,#ff8fab);-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 6px 24px rgba(0,0,0,.45));animation:rayhanIn 1.1s cubic-bezier(.2,.9,.25,1) both}
+#reveal .made{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(19px,5vw,26px);color:#ffe3ec}
+#reveal .bar{width:min(320px,80vw);height:8px;border-radius:999px;background:rgba(255,255,255,.22);margin:26px auto 12px;overflow:hidden}
+#reveal .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b6e61e,#ff8fab,#e9e9f2)}
+#reveal.on .bar i{animation:rayhanBar 2.3s ease forwards}
+#reveal .dealing{letter-spacing:.28em;font-size:12px;text-transform:uppercase;color:#ffd9e2}
+@keyframes rayhanIn{from{opacity:0;transform:translateY(26px) scale(.94);letter-spacing:.14em}to{opacity:1;transform:none}}
+@keyframes rayhanBar{to{width:100%}}
+.credit{text-align:center;color:rgba(255,217,226,.75);font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin:26px 0 64px}
+.credit b{color:#ffb9c9}
+</style></head><body><div id="reveal"><div><div class="presents">✦ Rayhan presents ✦</div>
+<div class="rayhan">RAYHAN</div><div class="made">made this game</div>
+<div class="bar"><i></i></div><div class="dealing">dealing your fate…</div></div></div>
+<div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v17-cachebust';
+const VERSION='2026-12-22-v18-rayhan';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 CFG.supabaseUrl=CFG.supabaseUrl.trim().replace(/\/$/,'');CFG.supabaseKey=CFG.supabaseKey.trim();
 function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
@@ -161,7 +180,9 @@ function joinGame(){
   const name=$('#name').value.trim(); if(!name)return alert('Enter your name first.');
   if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('That name is already in the game — add a letter or emoji to yours.');
   const id=uid(); meId=id; localStorage.setItem('ojxmas-me',id);
+  const rv=$('#reveal'); rv.classList.remove('on'); void rv.offsetWidth; rv.classList.add('on');
   update(s=>{dealPlayer(s,id,name)});
+  setTimeout(()=>rv.classList.remove('on'),2500);
 }
 function addDemo(){
   const names=['Aisha','Ben','Cara','Dev','Elena','Finn','Gia','Hugo'];
@@ -360,14 +381,17 @@ function render(){
       <h3>Planted tasks</h3><ul>${S.assignments.map(a=>{const t=byId(a.targetId);const task=t?.tasks.find(x=>x.source==='traitor'&&x.text===a.text);
         return `<li>${esc(byId(a.traitorId)?.name)} → ${esc(t?.name)}: “${esc(a.text)}” — ${task&&task.done?'completed':'not completed'}, ${task&&task.flagged?'flagged 🕵️':'went undetected 😈'}</li>`}).join('')||'<li>No traitor tasks were given — no Grinch token was claimed by a traitor.</li>'}</ul>
       <h3>🏆 Scores</h3><ol>${ranked.map(x=>`<li>${esc(x.name)} (${x.role}) — <b>${score(x)}</b></li>`).join('')}</ol>
-      <p class="small">Naughty by nature, festive by choice. Merry Christmas 🎄</p></div>`;
+      <p class="small">Naughty by nature, festive by choice. Merry Christmas 🎄<br><i>— game by Rayhan —</i></p></div>`;
   }
   h+=hostPanel();
+  h+=`<div class="credit">✦ a <b>Rayhan</b> production ✦</div>`;
   $('#app').innerHTML=h;
 }
+console.log('%c✦ RAYHAN MADE THIS GAME ✦','font-size:20px;font-weight:bold;color:#ff8fab');
 (async()=>{ try{await loadRemote()}catch(e){saveMsg='could not load game ('+(e&&e.message||e)+') — check config/schema';}
   lastJSON=JSON.stringify(S); render();
-  if(CFG)setInterval(async()=>{ const ae=document.activeElement;
+  if(CFG)setIntervalconsole.log('%c✦ RAYHAN MADE THIS GAME ✦','font-size:20px;font-weight:bold;color:#ff8fab');
+(async()=>{ const ae=document.activeElement;
     if(ae&&['INPUT','SELECT','TEXTAREA'].includes(ae.tagName))return;
     try{await loadRemote(); const j=JSON.stringify(S); if(j!==lastJSON){lastJSON=j;render()}}catch(e){}
   },2500);
