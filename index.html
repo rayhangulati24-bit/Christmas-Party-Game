@@ -22,7 +22,7 @@ background-size:110px 110px,170px 170px,70px 70px;background-position:0 0,40px 6
 .date{letter-spacing:.35em;text-transform:uppercase;font-size:12px;font-weight:600;color:var(--pink)}
 h1{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:clamp(58px,15.5vw,108px);line-height:.95;margin:4px 0 0;letter-spacing:0;padding-right:.1em;overflow:visible;white-space:nowrap;
 background:linear-gradient(180deg,#fff 55%,#ffd9e2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(0,0,0,.45))}
-.sub{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(20px,5vw,27px);text-align:right;margin-top:2px;color:#fff}
+.sub{font-family:'Playfair Display',serif;font-style:normal;letter-spacing:.02em;font-size:clamp(20px,5vw,27px);text-align:right;margin-top:2px;color:#fff}
 .tag{text-align:right;font-family:'Playfair Display',serif;font-style:italic;font-size:14px;color:var(--pink);margin-bottom:8px}
 .card{position:relative;border-radius:26px;padding:24px 22px;margin:20px 0;color:var(--ink);
 background:linear-gradient(160deg,rgba(255,240,245,.96),rgba(255,194,212,.92));
@@ -64,8 +64,10 @@ color:#ffd9e2;text-align:center;padding:8px 18px;border-radius:999px;font-size:1
 ul,ol{padding-left:22px;line-height:1.6}li{margin:5px 0}.guessSel{outline:3px solid #7fb800;outline-offset:2px}
 </style></head><body><div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v15-loaderror';
+const VERSION='2026-12-22-v16-keyfix';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
+function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
+  if(!CFG.supabaseKey.startsWith('sb_'))h.Authorization='Bearer '+CFG.supabaseKey; return h}
 const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -126,14 +128,14 @@ function normalizeState(){
 }
 async function loadRemote(){
   if(!CFG){const raw=localStorage.getItem('ojxmas-state'); if(raw)S=JSON.parse(raw); normalizeState(); return}
-  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1&select=state',{headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey}});
+  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1&select=state',{headers:sbHeaders()});
   if(!r.ok)throw new Error('load '+r.status);
   const rows=await r.json(); if(rows[0])S=rows[0].state; normalizeState();
 }
 async function saveRemote(){
   saveMsg='saving…';status();
   if(!CFG){localStorage.setItem('ojxmas-state',JSON.stringify(S));saveMsg='saved ✓ (demo mode, this device only)';status();return}
-  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1',{method:'PATCH',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({state:S,updated_at:new Date().toISOString()})});
+  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1',{method:'PATCH',headers:sbHeaders({'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({state:S,updated_at:new Date().toISOString()})});
   saveMsg=r.ok?'saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'save failed ('+r.status+')';status();
 }
 async function update(fn){ if(CFG){try{await loadRemote()}catch(e){}} fn(S); lastJSON=JSON.stringify(S); await saveRemote(); render(); }
