@@ -66,24 +66,41 @@ ul,ol{padding-left:22px;line-height:1.6}li{margin:5px 0}.guessSel{outline:3px so
 background:radial-gradient(900px 600px at 50% 30%,#c40000,#4d0000 75%);color:#fff;padding:24px}
 #reveal.on{display:flex}
 #reveal .presents{letter-spacing:.5em;font-size:13px;color:#ffb9c9;text-transform:uppercase}
-#reveal .rayhan{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(64px,16vw,110px);line-height:.95;
-background:linear-gradient(180deg,#fff,#ffc2d4 55%,#ff8fab);-webkit-background-clip:text;background-clip:text;color:transparent;
-filter:drop-shadow(0 6px 24px rgba(0,0,0,.45));animation:rayhanIn 1.1s cubic-bezier(.2,.9,.25,1) both}
+#reveal .rayhan{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(64px,16vw,110px);line-height:.95;color:#fff;
+text-shadow:0 0 34px rgba(255,143,171,.75),0 6px 24px rgba(0,0,0,.45)}
+#reveal .rayhan span{display:inline-block;opacity:0}
+#reveal.on .rayhan span{animation:letterIn .9s cubic-bezier(.2,.9,.25,1) both}
+#reveal.on .rayhan span:nth-child(1){animation-delay:.15s}#reveal.on .rayhan span:nth-child(2){animation-delay:.32s}
+#reveal.on .rayhan span:nth-child(3){animation-delay:.49s}#reveal.on .rayhan span:nth-child(4){animation-delay:.66s}
+#reveal.on .rayhan span:nth-child(5){animation-delay:.83s}#reveal.on .rayhan span:nth-child(6){animation-delay:1s}
+#reveal .presents,#reveal .made{opacity:0}
+#reveal.on .presents{animation:fadeUp .8s .05s ease both}
+#reveal.on .made{animation:fadeUp .9s 1.45s ease both}
+#reveal::before{content:'';position:absolute;inset:-60px;pointer-events:none;opacity:.85;
+background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 90px 80px,#ffd9e2 50%,transparent 51%),
+radial-gradient(2.4px 2.4px at 160px 20px,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 230px 110px,#e9e9f2 50%,transparent 51%),
+radial-gradient(2px 2px at 300px 50px,#fff 50%,transparent 51%);
+background-size:340px 180px;animation:snowFall 3.2s linear infinite}
+#reveal .twinkle{position:absolute;color:#ffd9e2;animation:twinkle 1.6s ease-in-out infinite alternate}
+@keyframes letterIn{from{opacity:0;transform:translateY(38px) rotate(4deg) scale(.9)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes snowFall{from{background-position:0 -180px}to{background-position:40px 180px}}
+@keyframes twinkle{from{opacity:.25;transform:scale(.8) rotate(0)}to{opacity:1;transform:scale(1.25) rotate(25deg)}}
 #reveal .made{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(19px,5vw,26px);color:#ffe3ec}
 #reveal .bar{width:min(320px,80vw);height:8px;border-radius:999px;background:rgba(255,255,255,.22);margin:26px auto 12px;overflow:hidden}
 #reveal .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b6e61e,#ff8fab,#e9e9f2)}
-#reveal.on .bar i{animation:rayhanBar 2.3s ease forwards}
+#reveal.on .bar i{animation:rayhanBar 3.9s cubic-bezier(.3,.7,.4,1) forwards}
 #reveal .dealing{letter-spacing:.28em;font-size:12px;text-transform:uppercase;color:#ffd9e2}
 @keyframes rayhanIn{from{opacity:0;transform:translateY(26px) scale(.94);letter-spacing:.14em}to{opacity:1;transform:none}}
 @keyframes rayhanBar{to{width:100%}}
 .credit{text-align:center;color:rgba(255,217,226,.75);font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin:26px 0 64px}
 .credit b{color:#ffb9c9}
 </style></head><body><div id="reveal"><div><div class="presents">✦ Rayhan presents ✦</div>
-<div class="rayhan">RAYHAN</div><div class="made">made this game</div>
-<div class="bar"><i></i></div><div class="dealing">dealing your fate…</div></div></div>
+<div class="rayhan"><span>R</span><span>A</span><span>Y</span><span>H</span><span>A</span><span>N</span></div><div class="made">made this game</div>
+<div class="bar"><i></i></div><div class="dealing" id="dealing">shuffling the deck…</div></div></div>
 <div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v18-rayhan';
+const VERSION='2026-12-22-v19-reveal';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 CFG.supabaseUrl=CFG.supabaseUrl.trim().replace(/\/$/,'');CFG.supabaseKey=CFG.supabaseKey.trim();
 function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
@@ -181,8 +198,11 @@ function joinGame(){
   if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('That name is already in the game — add a letter or emoji to yours.');
   const id=uid(); meId=id; localStorage.setItem('ojxmas-me',id);
   const rv=$('#reveal'); rv.classList.remove('on'); void rv.offsetWidth; rv.classList.add('on');
+  const phrases=['shuffling the deck…','hiding the tokens…','choosing the traitor…','dealing your fate…'];
+  let pi=0; $('#dealing').textContent=phrases[0];
+  const tick=setInterval(()=>{pi=Math.min(pi+1,phrases.length-1);$('#dealing').textContent=phrases[pi]},1050);
   update(s=>{dealPlayer(s,id,name)});
-  setTimeout(()=>rv.classList.remove('on'),2500);
+  setTimeout(()=>{clearInterval(tick);rv.classList.remove('on')},4300);
 }
 function addDemo(){
   const names=['Aisha','Ben','Cara','Dev','Elena','Finn','Gia','Hugo'];
@@ -381,10 +401,9 @@ function render(){
       <h3>Planted tasks</h3><ul>${S.assignments.map(a=>{const t=byId(a.targetId);const task=t?.tasks.find(x=>x.source==='traitor'&&x.text===a.text);
         return `<li>${esc(byId(a.traitorId)?.name)} → ${esc(t?.name)}: “${esc(a.text)}” — ${task&&task.done?'completed':'not completed'}, ${task&&task.flagged?'flagged 🕵️':'went undetected 😈'}</li>`}).join('')||'<li>No traitor tasks were given — no Grinch token was claimed by a traitor.</li>'}</ul>
       <h3>🏆 Scores</h3><ol>${ranked.map(x=>`<li>${esc(x.name)} (${x.role}) — <b>${score(x)}</b></li>`).join('')}</ol>
-      <p class="small">Naughty by nature, festive by choice. Merry Christmas 🎄<br><i>— game by Rayhan —</i></p></div>`;
+      <p class="small">Naughty by nature, festive by choice. Merry Christmas 🎄</p></div>`;
   }
   h+=hostPanel();
-  h+=`<div class="credit">✦ a <b>Rayhan</b> production ✦</div>`;
   $('#app').innerHTML=h;
 }
 console.log('%c✦ RAYHAN MADE THIS GAME ✦','font-size:20px;font-weight:bold;color:#ff8fab');
