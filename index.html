@@ -82,12 +82,16 @@ radial-gradient(2.4px 2.4px at 160px 20px,#fff 50%,transparent 51%),radial-gradi
 radial-gradient(2px 2px at 300px 50px,#fff 50%,transparent 51%);
 background-size:340px 180px;animation:snowFall 3.2s linear infinite}
 .track{position:relative;width:min(340px,82vw);margin:34px auto 14px;padding-top:44px}
-.walker{position:absolute;bottom:14px;width:34px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
-#reveal.on .walker{animation:walkAcross 5.2s linear forwards,bob .45s ease-in-out infinite alternate}
+.walker{position:absolute;bottom:14px;left:-6%;opacity:0;width:34px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+#reveal.on .walker{animation:walkAcross 5.2s linear both,bob .45s ease-in-out infinite alternate}
 #reveal.on .w2{animation-delay:.35s,0s;width:27px;opacity:.92}
 #reveal.on .w3{animation-delay:.7s,0s;width:21px;opacity:.85}
-@keyframes walkAcross{from{left:-4%}to{left:calc(100% - 30px)}}
+@keyframes walkAcross{0%{left:-6%;opacity:0}4%{opacity:1}96%{opacity:1}100%{left:calc(100% - 30px);opacity:1}}
 @keyframes bob{from{margin-bottom:0;transform:rotate(-4deg)}to{margin-bottom:7px;transform:rotate(4deg)}}
+.pct{font-family:'Bebas Neue',sans-serif;font-size:30px;color:#ffb9c9;letter-spacing:.08em;margin-top:6px}
+.confetti{position:absolute;top:-4vh;width:8px;height:13px;border-radius:2px;opacity:0;pointer-events:none}
+#reveal.burst .confetti{animation:confettiFall 1.5s ease-in forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(105vh) rotate(720deg)}}
 .sleighWrap{position:relative;width:min(94vw,880px);margin:0 auto}
 #reveal.on .sleighWrap{animation:sleighFly 6s cubic-bezier(.25,.8,.35,1) both}
 .sleigh{width:100%;display:block;border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,194,212,.35)}
@@ -116,10 +120,10 @@ font-size:clamp(17px,4.4vw,34px);line-height:1.15;text-shadow:0 1px 0 rgba(255,2
 <div class="rayhan"><span>R</span><span>A</span><span>Y</span><span>H</span><span>A</span><span>N</span></div>
 <div class="made">made this game</div>
 <div class="track"><svg class="walker w1" viewBox="0 0 40 48" fill="#fff"><circle cx="20" cy="10" r="7"/><rect x="12" y="1" width="16" height="5" rx="2"/><circle cx="20" cy="27" r="10"/><circle cx="17" cy="9" r="1.4" fill="#7a0000"/><circle cx="23" cy="9" r="1.4" fill="#7a0000"/><path d="M11 24 L3 18 M29 24 L37 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="24" r="1.6" fill="#7a0000"/><circle cx="20" cy="30" r="1.6" fill="#7a0000"/></svg><svg class="walker w2" viewBox="0 0 40 48" fill="#fff"><circle cx="20" cy="10" r="7"/><rect x="12" y="1" width="16" height="5" rx="2"/><circle cx="20" cy="27" r="10"/><circle cx="17" cy="9" r="1.4" fill="#7a0000"/><circle cx="23" cy="9" r="1.4" fill="#7a0000"/><path d="M11 24 L3 18 M29 24 L37 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="24" r="1.6" fill="#7a0000"/><circle cx="20" cy="30" r="1.6" fill="#7a0000"/></svg><svg class="walker w3" viewBox="0 0 40 48" fill="#fff"><circle cx="20" cy="10" r="7"/><rect x="12" y="1" width="16" height="5" rx="2"/><circle cx="20" cy="27" r="10"/><circle cx="17" cy="9" r="1.4" fill="#7a0000"/><circle cx="23" cy="9" r="1.4" fill="#7a0000"/><path d="M11 24 L3 18 M29 24 L37 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="24" r="1.6" fill="#7a0000"/><circle cx="20" cy="30" r="1.6" fill="#7a0000"/></svg><div class="bar"><i></i></div></div>
-<div class="dealing" id="dealing">shuffling the deck…</div></div></div>
+<div class="dealing" id="dealing">shuffling the deck…</div><div class="pct" id="pct">0%</div></div></div>
 <div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v21-letters';
+const VERSION='2026-12-22-v22-walkers';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 CFG.supabaseUrl=CFG.supabaseUrl.trim().replace(/\/$/,'');CFG.supabaseKey=CFG.supabaseKey.trim();
 function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
@@ -220,8 +224,16 @@ function joinGame(){
   const phrases=['shuffling the deck…','hiding the tokens…','choosing the traitor…','dealing your fate…'];
   let pi=0; $('#dealing').textContent=phrases[0];
   const tick=setInterval(()=>{pi=Math.min(pi+1,phrases.length-1);$('#dealing').textContent=phrases[pi]},1300);
+  const t0=Date.now(); $('#pct').textContent='0%';
+  const pctTick=setInterval(()=>{const p=Math.min(100,Math.round((Date.now()-t0)/52));$('#pct').textContent=p+'%';if(p>=100)clearInterval(pctTick)},50);
+  rv.querySelectorAll('.confetti').forEach(c=>c.remove());
+  const cols=['#b6e61e','#ff8fab','#e9e9f2','#ffc2d4','#ffd700'];
+  for(let i=0;i<36;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
+    c.style.animationDelay=(Math.random()*.35)+'s';rv.appendChild(c)}
+  setTimeout(()=>rv.classList.add('burst'),4750);
   update(s=>{dealPlayer(s,id,name)});
-  setTimeout(()=>{clearInterval(tick);rv.classList.remove('on')},5600);
+  setTimeout(()=>{clearInterval(tick);clearInterval(pctTick);rv.classList.remove('on','burst')},5600);
 }
 function addDemo(){
   const names=['Aisha','Ben','Cara','Dev','Elena','Finn','Gia','Hugo'];
