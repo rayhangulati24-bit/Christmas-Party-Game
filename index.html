@@ -31,7 +31,7 @@ label{font-weight:bold}.small{font-size:13px;opacity:.85}.row{display:flex;gap:1
 ul{padding-left:20px}li{margin:4px 0}.guessSel{outline:4px solid #7fb800}
 </style></head><body><div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v1';
+const VERSION='2026-12-22-v3-nocreators';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -73,15 +73,8 @@ const TRAITOR_DECK=[
 'Get someone to do an impression of the Grinch.',
 'Start a debate: is Die Hard a Christmas movie? Get at least three opinions.',
 'Get three people to reveal their most-used emoji tonight.'];
-const CREATOR_COMMON=[
-'Together, get a photo of as much of the party as possible without saying it is for a task.',
-'Between you, collect one compliment about the party from every guest.',
-'Secretly ensure every guest has a drink or snack at least once — split the room between you.',
-'Together, start three separate toasts at different points in the night.',
-'Between you, learn one new fact about every guest.',
-'Together, make sure nobody sits alone for more than five minutes all night.'];
 
-function freshState(){return{phase:'lobby',settings:{traitors:1,creators:2,hostPin:'2412'},players:[],assignments:[],creatorTask:'',message:''}}
+function freshState(){return{phase:'lobby',settings:{traitors:1,hostPin:'2412'},players:[],assignments:[],message:''}}
 let S=freshState(), lastJSON='', saveMsg='';
 let meId=localStorage.getItem('ojxmas-me')||'', isHost=localStorage.getItem('ojxmas-host')==='1';
 const me=()=>S.players.find(p=>p.id===meId);
@@ -120,20 +113,19 @@ function hostLogin(){
   else if(pin!==null)alert('Wrong PIN.');
 }
 function startGame(){
-  const n=S.players.length,t=S.settings.traitors,c=S.settings.creators;
+  const n=S.players.length,t=S.settings.traitors;
   if(n<4)return alert('You need at least 4 players.');
   if(t<1)return alert('Set at least 1 traitor.');
-  if(t+c>=n)return alert('Traitors + creators must be fewer than total players — you need commoners too.');
+  if(t>=n)return alert('Traitors must be fewer than total players — you need commoners too.');
   update(s=>{
     const order=shuffle(s.players.map(p=>p.id));
-    s.creatorTask=pick(CREATOR_COMMON,Math.floor(Math.random()*CREATOR_COMMON.length));
     s.assignments=[];s.message='';
     let ci=0;
     s.players.forEach(p=>{p.tasks=[];p.round2=[];p.guess=-1;p.paired=false;p.solo=false;p.ack=false;p.piece=null;
       const idx=order.indexOf(p.id);
-      p.role=idx<t?'traitor':(idx<t+c?'creator':'commoner');});
+      p.role=idx<t?'traitor':'commoner';});
     const commons=s.players.filter(p=>p.role==='commoner');
-    const codes=shuffle(CODES);
+    const codes=CODES; // fixed order: piece i is pre-printable (see printables.html)
     commons.forEach((p,i)=>{
       const pair=Math.floor(i/2), sym=pick(SYMBOLS,pair);
       const partner=commons[i%2===0?i+1:i-1];
@@ -144,9 +136,6 @@ function startGame(){
     });
     s.players.forEach(p=>{
       if(p.role==='commoner')p.tasks=[{label:'🔎 Hunt your puzzle piece',text:'Find the hidden printout with code word '+p.piece.code+' and the '+p.piece.symbolName+' '+p.piece.symbol+' on it. Enter the code below when you have it.',done:false}];
-      if(p.role==='creator')p.tasks=[
-        {label:'🔎 Hunt (creator picture)',text:'Find a hidden silver-star / baby-pink bauble printout. Type its code word below to log it.',done:false},
-        {label:'🤝 Creators\' common task (secret, together)',text:s.creatorTask,done:false}];
       if(p.role==='traitor')p.tasks=[
         {label:'🔎 Hunt (traitor picture)',text:'Find a hidden Grinch / coal / sequin-heel printout. Type its code word below to log it.',done:false},
         {label:'🎭 Cover task',text:pick(PAIR_TASKS,Math.floor(Math.random()*PAIR_TASKS.length)),done:false}];
@@ -222,21 +211,20 @@ function board(){
 }
 function hostPanel(){
   if(!isHost)return `<div class="card silver"><h2>Host</h2><p>Running the game? Log in to control settings and rounds.</p><button onclick="hostLogin()">Host login</button></div>`;
-  const n=S.players.length,t=S.settings.traitors,c=S.settings.creators;
+  const n=S.players.length,t=S.settings.traitors;
   let h=`<div class="card silver"><h2>👑 Host panel</h2>`;
   if(S.phase==='lobby'){
     h+=`<div class="row"><label>Traitors</label><div class="stepper"><button onclick="setCount('traitors',-1)">−</button><b>${t}</b><button onclick="setCount('traitors',1)">+</button></div></div>
-    <div class="row"><label>Creators</label><div class="stepper"><button onclick="setCount('creators',-1)">−</button><b>${c}</b><button onclick="setCount('creators',1)">+</button></div></div>
-    <p>Players joined: <b>${n}</b> · Commoners will be: <b>${Math.max(0,n-t-c)}</b></p>
+    <p>Players joined: <b>${n}</b> · Commoners will be: <b>${Math.max(0,n-t)}</b></p>
     <p class="small">Suggested: about 1 traitor per 6–7 players.</p>
     ${CFG?'':'<button class="pink" onclick="addDemo()">Add 8 demo players (test mode)</button>'}
     <button class="primary" onclick="startGame()">Deal roles & start</button>`;
   }else{
     const next={reveal:['plotting','Start traitor plotting →'],plotting:['round1','Start Round 1 (hunt) →'],round1:['round2','Reveal picture & start Round 2 →'],round2:['guess','Close tasks, start guessing →'],guess:['finale','Final reveal →']}[S.phase];
-    h+=`<p>Phase: <b>${S.phase}</b> · Players: ${n} · Traitors ${t} · Creators ${c} · Commoners ${commoners().length}</p>`;
+    h+=`<p>Phase: <b>${S.phase}</b> · Players: ${n} · Traitors ${t} · Commoners ${commoners().length}</p>`;
     if(next)h+=`<button class="primary" onclick="setPhase('${next[0]}')">${next[1]}</button>`;
-    h+=`<h3>Print & hide these pieces</h3><ul>${commoners().map(p=>`<li>${p.piece.symbol} ${esc(p.piece.symbolName)} — code <b>${p.piece.code}</b> (for ${esc(p.name)})</li>`).join('')}</ul>
-    <p class="small">Also hide extra Grinch/coal pictures (traitors) and silver-star/pink-bauble pictures (creators), each with any code word on it.</p>
+    h+=`<h3>Pieces in play (printed & hidden before the party)</h3><ul>${commoners().map(p=>`<li>${p.piece.symbol} ${esc(p.piece.symbolName)} — code <b>${p.piece.code}</b> (for ${esc(p.name)})</li>`).join('')}</ul>
+    <p class="small">Also hide extra Grinch/coal pictures for the traitors to hunt, each with any code word on it.</p>
     <h3>Progress</h3><ul>${S.players.map(p=>`<li>${esc(p.name)} — ${p.role} · tasks ${p.tasks.filter(x=>x.done).length}/${p.tasks.length} · round2 ${p.round2.filter(x=>x.done).length}/${p.round2.length}${p.role==='commoner'?' · piece '+(p.piece&&p.piece.found?'found':'hidden')+(p.pairDone?', lit ✓':''):''}</li>`).join('')}</ul>`;
   }
   h+=`<button class="ghost" style="color:#222;border-color:#222" onclick="resetGame()">Reset game</button></div>`;
@@ -267,9 +255,8 @@ function render(){
     h+=`<div class="card"><h2>The game has started</h2><p>Ask the host if late joiners are allowed, or watch the big picture come together.</p></div>`+board();
   }
   else if(S.phase==='reveal'){
-    const cls=p.role==='traitor'?'green':p.role==='creator'?'silver':'';
+    const cls=p.role==='traitor'?'green':'';
     const blurb={traitor:'You are the Grinch in the room. Plant tasks on commoners, blend in, and do not get caught.',
-      creator:'You secretly help the party shine. Complete your shared task together — without revealing you are a team.',
       commoner:'Find your puzzle piece, pair up, complete your tasks — and watch out: one of your Round 2 tasks may have been planted by a traitor.'}[p.role];
     h+=`<div class="card ${cls}"><p class="small">🤫 Secret card for ${esc(p.name)} — show no one.</p>
       <div class="role">${p.role}</div><p>${blurb}</p>
@@ -324,7 +311,6 @@ function render(){
     h+=board();
     h+=`<div class="card dark"><h2>🎉 The reveal</h2>
       <p>The traitor${S.players.filter(x=>x.role==='traitor').length>1?'s were':' was'}: <b>${S.players.filter(x=>x.role==='traitor').map(x=>esc(x.name)).join(', ')}</b></p>
-      <p>Creators: ${S.players.filter(x=>x.role==='creator').map(x=>esc(x.name)).join(', ')||'—'}</p>
       <h3>Planted tasks</h3><ul>${S.assignments.map(a=>{const t=byId(a.targetId);const task=t?.round2.find(x=>x.source==='traitor');
         return `<li>${esc(byId(a.traitorId)?.name)} → ${esc(t?.name)}: “${esc(a.text)}” — ${task&&task.done?'completed':'not completed'}, ${t&&t.guess>=0&&t.round2[t.guess]===task?'spotted 🕵️':'went undetected 😈'}</li>`}).join('')||'<li>None planted.</li>'}</ul>
       <h3>🏆 Scores</h3><ol>${ranked.map(x=>`<li>${esc(x.name)} (${x.role}) — <b>${score(x)}</b></li>`).join('')}</ol>
