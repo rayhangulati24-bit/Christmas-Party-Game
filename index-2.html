@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CHRISTMAS — OJ's Edition: The Game</title>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#fff;min-height:100dvh;
+background:radial-gradient(circle at 15% 10%,rgba(255,255,255,.20) 0 2px,transparent 3px),radial-gradient(circle at 85% 25%,rgba(255,255,255,.16) 0 2px,transparent 3px),radial-gradient(circle at 60% 80%,rgba(255,192,203,.18) 0 2px,transparent 3px),linear-gradient(160deg,#8f0000,#c40000 55%,#7a0000);background-size:90px 90px,130px 130px,110px 110px,cover}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 90px}
+h1{font-family:Impact,'Arial Narrow Bold',sans-serif;font-weight:400;letter-spacing:.02em;font-size:clamp(52px,15vw,92px);line-height:.9;margin:6px 0 0;text-transform:uppercase}
+.sub{text-align:right;font-style:italic;font-size:20px;margin:2px 2px 4px}.tag{text-align:right;font-size:14px;opacity:.92}
+.date{font-size:17px}.card{background:linear-gradient(165deg,#ffd9e2,#ffb7c9);color:#4a0010;border:2px solid #e8e8f2;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 3px rgba(255,255,255,.35);border-radius:18px;padding:18px;margin:16px 0}
+.card.dark{background:linear-gradient(165deg,#1d1d22,#000);color:#f4f4f8}.card.green{background:linear-gradient(165deg,#b7e33c,#7fb800);color:#1d2b00}
+.card.silver{background:linear-gradient(165deg,#f4f4f8,#c9c9d6);color:#22222e}
+h2{margin:0 0 10px;font-size:26px}h3{margin:14px 0 6px}
+button{font:inherit;font-weight:bold;border:2px solid #fff;border-radius:999px;padding:11px 18px;margin:5px 4px 5px 0;cursor:pointer;background:#111;color:#fff}
+button.primary{background:#7fb800;border-color:#d8ff7a;color:#102000}button.pink{background:#ff8fab;color:#4a0010}
+button:disabled{opacity:.45;cursor:not-allowed}button.ghost{background:transparent}
+input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid #999;margin:6px 0;background:#fff;color:#111}
+label{font-weight:bold}.small{font-size:13px;opacity:.85}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.stepper{display:flex;align-items:center;gap:12px}.stepper button{width:44px;height:44px;padding:0;font-size:22px}.stepper b{font-size:28px;min-width:34px;text-align:center}
+.pill{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:13px;margin:2px}
+.task{border-top:1px dashed rgba(0,0,0,.35);padding:12px 0}.task:first-of-type{border-top:none}
+.done{text-decoration:line-through;opacity:.65}.role{font-family:Impact,'Arial Narrow Bold',sans-serif;font-size:54px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin:12px 0}
+.tile{aspect-ratio:1;border-radius:12px;border:2px solid rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.35);font-size:30px}
+.tile.lit{background:linear-gradient(150deg,#b7e33c,#ff8fab 60%,#e8e8f2);color:#30000c;box-shadow:0 0 18px rgba(255,183,201,.8)}
+.tile span{font-size:11px;font-family:Georgia,serif}
+#status{position:fixed;left:0;right:0;bottom:0;background:rgba(0,0,0,.82);color:#ffd9e2;text-align:center;padding:8px;font-size:13px}
+.err{background:#fff;color:#a00000;border-radius:12px;padding:10px;margin:10px 0;font-weight:bold}
+ul{padding-left:20px}li{margin:4px 0}.guessSel{outline:4px solid #7fb800}
+</style></head><body><div class="wrap" id="app"></div><div id="status"></div>
+<script>
+const VERSION='2026-12-22-v1';
+const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
+const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,i)=>a[i%a.length];
+
+const SYMBOLS=[['⭐','silver star'],['🎀','pink bow'],['🍬','candy cane'],['🧦','stocking'],['🦌','reindeer'],['🍪','gingerbread'],['🔔','silver bell'],['🕯️','candle'],['🎁','gift box'],['❄️','snowflake'],['🌿','mistletoe'],['🎄','tree']];
+const CODES=['MISTLETOE','SEQUIN','COAL','TINSEL','EGGNOG','SLEIGH','HOLLY','CANDY','VELVET','SPARKLE','GRINCH','FROST','RIBBON','JINGLE','PUDDING','STARLIGHT','CINNAMON','SNOWBALL','BAUBLE','WREATH'];
+const PAIR_TASKS=[
+'Start a toast together and get at least two other people to raise a glass with you.',
+'Pose together like the invite card — dramatic and glamorous — and get someone to take the photo.',
+'Swap a Christmas accessory with each other (or with two other guests) for at least 10 minutes.',
+'Get three people to compliment the decor — each must name a different thing.',
+'Teach two people a 10-second Christmas dance move and perform it together.',
+'Get a group of four to sing one line of a Christmas song together.',
+'Introduce a person in red to a person in green as "the Christmas couple."',
+'Start a conga line of at least four people, even if it only lasts 20 seconds.'];
+const SECRETS=[
+['You once re-gifted a present.','Get someone to admit they have too, without confessing first.'],
+['You still believe in Santa a little.','Get two people to share what they would ask Santa for now.'],
+['You have peeked at wrapped gifts before.','Find someone who wraps gifts early and ask how they resist peeking.'],
+['You have eaten chocolates meant for guests.','Offer sweets to three people and eat none yourself.'],
+['You once forgot someone\'s gift entirely.','Ask three people about the best last-minute gift they have given.'],
+['You judge Christmas outfits silently.','Compliment three outfits, each for a specific detail.'],
+['You have fallen asleep at a party before.','Be the most energetic person in one group conversation for five minutes.'],
+['You keep decorations up way too long.','Find out who takes theirs down latest.'],
+['You once broke an ornament and hid it.','Ask two people about decorations they have broken.'],
+['You have pretended to like a gift you hated.','Get someone to describe a gift they pretended to like.']];
+const TRAITOR_DECK=[
+'Get three people to say the word "Grinch" without you saying it first.',
+'Persuade someone to wear their Christmas accessory backwards for a photo.',
+'Get the host to say "BYOB" out loud.',
+'Start a rumour that there is a secret prize tonight — get two people to ask about it.',
+'Get five people to check their phones at the same time.',
+'Convince someone the playlist needs changing, and get them to request a song.',
+'Make someone laugh so hard they have to put their drink down.',
+'Get a group to count down from 10 for no reason.',
+'Persuade three people to whisper instead of talk for one minute.',
+'Get someone to do an impression of the Grinch.',
+'Start a debate: is Die Hard a Christmas movie? Get at least three opinions.',
+'Get three people to reveal their most-used emoji tonight.'];
+const CREATOR_COMMON=[
+'Together, get a photo of as much of the party as possible without saying it is for a task.',
+'Between you, collect one compliment about the party from every guest.',
+'Secretly ensure every guest has a drink or snack at least once — split the room between you.',
+'Together, start three separate toasts at different points in the night.',
+'Between you, learn one new fact about every guest.',
+'Together, make sure nobody sits alone for more than five minutes all night.'];
+
+function freshState(){return{phase:'lobby',settings:{traitors:1,creators:2,hostPin:'2412'},players:[],assignments:[],creatorTask:'',message:''}}
+let S=freshState(), lastJSON='', saveMsg='';
+let meId=localStorage.getItem('ojxmas-me')||'', isHost=localStorage.getItem('ojxmas-host')==='1';
+const me=()=>S.players.find(p=>p.id===meId);
+const byId=id=>S.players.find(p=>p.id===id);
+const commoners=()=>S.players.filter(p=>p.role==='commoner');
+
+async function loadRemote(){
+  if(!CFG){const raw=localStorage.getItem('ojxmas-state'); if(raw)S=JSON.parse(raw); return}
+  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1&select=state',{headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey}});
+  if(!r.ok)throw new Error('load '+r.status);
+  const rows=await r.json(); if(rows[0])S=rows[0].state;
+}
+async function saveRemote(){
+  saveMsg='saving…';status();
+  if(!CFG){localStorage.setItem('ojxmas-state',JSON.stringify(S));saveMsg='saved ✓ (demo mode, this device only)';status();return}
+  const r=await fetch(CFG.supabaseUrl+'/rest/v1/game_state?id=eq.1',{method:'PATCH',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({state:S,updated_at:new Date().toISOString()})});
+  saveMsg=r.ok?'saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'save failed ('+r.status+')';status();
+}
+async function update(fn){ if(CFG){try{await loadRemote()}catch(e){}} fn(S); lastJSON=JSON.stringify(S); await saveRemote(); render(); }
+function status(){$('#status').textContent=(CFG?'live game':'demo mode — add Supabase config for everyone\'s phones')+' · '+saveMsg+' · '+VERSION}
+
+function joinGame(){
+  const name=$('#name').value.trim(); if(!name)return alert('Enter your name first.');
+  if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('That name is already in the game — add a letter or emoji to yours.');
+  const id=uid(); meId=id; localStorage.setItem('ojxmas-me',id);
+  update(s=>{s.players.push({id,name,role:'',tasks:[],round2:[],guess:-1,piece:null,paired:false,solo:false,ack:false})});
+}
+function addDemo(){
+  const names=['Aisha','Ben','Cara','Dev','Elena','Finn','Gia','Hugo'];
+  update(s=>{names.forEach(n=>{if(!s.players.some(p=>p.name===n))s.players.push({id:uid(),name:n,role:'',tasks:[],round2:[],guess:-1,piece:null,paired:false,solo:false,ack:false})})});
+}
+function setCount(k,d){update(s=>{s.settings[k]=Math.max(0,Math.min(10,s.settings[k]+d))})}
+function hostLogin(){
+  const pin=prompt('Host PIN (default 2412 — change it in settings once in):');
+  if(pin===S.settings.hostPin){isHost=true;localStorage.setItem('ojxmas-host','1');render()}
+  else if(pin!==null)alert('Wrong PIN.');
+}
+function startGame(){
+  const n=S.players.length,t=S.settings.traitors,c=S.settings.creators;
+  if(n<4)return alert('You need at least 4 players.');
+  if(t<1)return alert('Set at least 1 traitor.');
+  if(t+c>=n)return alert('Traitors + creators must be fewer than total players — you need commoners too.');
+  update(s=>{
+    const order=shuffle(s.players.map(p=>p.id));
+    s.creatorTask=pick(CREATOR_COMMON,Math.floor(Math.random()*CREATOR_COMMON.length));
+    s.assignments=[];s.message='';
+    let ci=0;
+    s.players.forEach(p=>{p.tasks=[];p.round2=[];p.guess=-1;p.paired=false;p.solo=false;p.ack=false;p.piece=null;
+      const idx=order.indexOf(p.id);
+      p.role=idx<t?'traitor':(idx<t+c?'creator':'commoner');});
+    const commons=s.players.filter(p=>p.role==='commoner');
+    const codes=shuffle(CODES);
+    commons.forEach((p,i)=>{
+      const pair=Math.floor(i/2), sym=pick(SYMBOLS,pair);
+      const partner=commons[i%2===0?i+1:i-1];
+      p.piece={code:codes[i],symbol:sym[0],symbolName:sym[1],found:false,partnerId:partner?partner.id:''};
+      p.pairTask=pick(PAIR_TASKS,pair);
+      const sec=pick(SECRETS,i+Math.floor(Math.random()*3));
+      p.secret=sec[0];p.secretTask=sec[1];
+    });
+    s.players.forEach(p=>{
+      if(p.role==='commoner')p.tasks=[{label:'🔎 Hunt your puzzle piece',text:'Find the hidden printout with code word '+p.piece.code+' and the '+p.piece.symbolName+' '+p.piece.symbol+' on it. Enter the code below when you have it.',done:false}];
+      if(p.role==='creator')p.tasks=[
+        {label:'🔎 Hunt (creator picture)',text:'Find a hidden silver-star / baby-pink bauble printout. Type its code word below to log it.',done:false},
+        {label:'🤝 Creators\' common task (secret, together)',text:s.creatorTask,done:false}];
+      if(p.role==='traitor')p.tasks=[
+        {label:'🔎 Hunt (traitor picture)',text:'Find a hidden Grinch / coal / sequin-heel printout. Type its code word below to log it.',done:false},
+        {label:'🎭 Cover task',text:pick(PAIR_TASKS,Math.floor(Math.random()*PAIR_TASKS.length)),done:false}];
+    });
+    s.phase='reveal';
+  });
+}
+function ackRole(){update(s=>{const p=s.players.find(x=>x.id===meId);if(p)p.ack=true})}
+function assignTraitorTask(){
+  const target=$('#target').value,text=$('#deck').value;
+  if(S.assignments.some(a=>a.targetId===target))return alert('That commoner already has a planted task. Pick someone else.');
+  update(s=>{s.assignments.push({traitorId:meId,targetId:target,text})});
+}
+function beginRound2(){
+  update(s=>{
+    const commons=s.players.filter(p=>p.role==='commoner');
+    commons.forEach((p,i)=>{
+      const planted=s.assignments.find(a=>a.targetId===p.id);
+      const mystery=planted?{text:planted.text,source:'traitor'}:{text:pick(TRAITOR_DECK,i+2),source:'decoy'};
+      p.round2=shuffle([
+        {text:p.secretTask,source:'secret',done:false},
+        {text:pick(PAIR_TASKS,i+3),source:'interactive',done:false},
+        {text:mystery.text,source:mystery.source,done:false}]);
+      p.guess=-1;
+    });
+    s.phase='round2';
+  });
+}
+function setPhase(ph){ if(ph==='round2')return beginRound2(); update(s=>{s.phase=ph}) }
+function resetGame(){ if(confirm('Reset the whole game back to the lobby? Players stay, roles and tasks are wiped.'))
+  update(s=>{s.phase='lobby';s.assignments=[];s.players.forEach(p=>{p.role='';p.tasks=[];p.round2=[];p.guess=-1;p.piece=null;p.paired=false;p.ack=false})}); }
+function toggleTask(list,i){update(s=>{const p=s.players.find(x=>x.id===meId);p[list][i].done=!p[list][i].done})}
+function enterCode(){
+  const v=$('#code').value.trim().toUpperCase(); const p=me(); if(!v||!p)return;
+  if(p.role==='commoner'&&v!==p.piece.code)return alert('That code is not your piece. Keep hunting — yours says '+p.piece.code+'.');
+  update(s=>{const q=s.players.find(x=>x.id===meId);
+    if(q.role==='commoner')q.piece.found=true; q.tasks[0].done=true;});
+}
+function confirmPartner(){
+  const sel=$('#partner').value,p=me();
+  if(sel!==p.piece.partnerId)return alert('That is not your matching piece partner. Compare the symbols on your piece backs.');
+  update(s=>{const q=s.players.find(x=>x.id===meId);q.paired=true;
+    const partner=s.players.find(x=>x.id===q.piece.partnerId); if(partner)partner.paired=true;});
+}
+function soloPair(){update(s=>{const q=s.players.find(x=>x.id===meId);q.solo=true;q.paired=true})}
+function completePair(){
+  update(s=>{const q=s.players.find(x=>x.id===meId);q.pairDone=true;
+    const partner=s.players.find(x=>x.id===q.piece?.partnerId); if(partner&&!q.solo)partner.pairDone=true;});
+}
+function makeGuess(i){update(s=>{const q=s.players.find(x=>x.id===meId);q.guess=i})}
+function score(p){
+  let sc=0; p.tasks.forEach(t=>{if(t.done)sc+=10});
+  if(p.pairDone)sc+=10;
+  p.round2.forEach(t=>{if(t.done)sc+=10});
+  if(p.role==='commoner'&&p.guess>=0&&p.round2[p.guess]&&p.round2[p.guess].source==='traitor')sc+=15;
+  if(p.role==='traitor')S.assignments.filter(a=>a.traitorId===p.id).forEach(a=>{
+    const target=byId(a.targetId); if(!target)return;
+    const t=target.round2.find(x=>x.source==='traitor');
+    if(t&&t.done)sc+=(target.guess>=0&&target.round2[target.guess]===t)?5:10;});
+  return sc;
+}
+
+function header(){
+  return `<div class="date">24th December · 8 PM · My Cave</div><h1>Christmas</h1>
+  <div class="sub">OJ's Edition — The Game</div><div class="tag">Naughty by Nature, Festive by Choice · BYOB</div>`;
+}
+function board(){
+  const commons=commoners(); if(!commons.length)return'';
+  const lit=commons.filter(p=>p.piece&&p.piece.found&&p.pairDone).length;
+  return `<div class="card dark"><h2>🧩 The big picture</h2>
+  <div class="board">${commons.map(p=>`<div class="tile ${p.piece&&p.piece.found&&p.pairDone?'lit':''}">${p.piece?p.piece.symbol:'?'}<span>${p.piece&&p.piece.found?(p.pairDone?'lit ✓':'found'):'hidden'}</span></div>`).join('')}</div>
+  <p>${lit} of ${commons.length} pieces lit.${lit===commons.length&&commons.length?' <b>The picture is complete!</b> Host: reveal it and start Round 2.':''}</p></div>`;
+}
+function hostPanel(){
+  if(!isHost)return `<div class="card silver"><h2>Host</h2><p>Running the game? Log in to control settings and rounds.</p><button onclick="hostLogin()">Host login</button></div>`;
+  const n=S.players.length,t=S.settings.traitors,c=S.settings.creators;
+  let h=`<div class="card silver"><h2>👑 Host panel</h2>`;
+  if(S.phase==='lobby'){
+    h+=`<div class="row"><label>Traitors</label><div class="stepper"><button onclick="setCount('traitors',-1)">−</button><b>${t}</b><button onclick="setCount('traitors',1)">+</button></div></div>
+    <div class="row"><label>Creators</label><div class="stepper"><button onclick="setCount('creators',-1)">−</button><b>${c}</b><button onclick="setCount('creators',1)">+</button></div></div>
+    <p>Players joined: <b>${n}</b> · Commoners will be: <b>${Math.max(0,n-t-c)}</b></p>
+    <p class="small">Suggested: about 1 traitor per 6–7 players.</p>
+    ${CFG?'':'<button class="pink" onclick="addDemo()">Add 8 demo players (test mode)</button>'}
+    <button class="primary" onclick="startGame()">Deal roles & start</button>`;
+  }else{
+    const next={reveal:['plotting','Start traitor plotting →'],plotting:['round1','Start Round 1 (hunt) →'],round1:['round2','Reveal picture & start Round 2 →'],round2:['guess','Close tasks, start guessing →'],guess:['finale','Final reveal →']}[S.phase];
+    h+=`<p>Phase: <b>${S.phase}</b> · Players: ${n} · Traitors ${t} · Creators ${c} · Commoners ${commoners().length}</p>`;
+    if(next)h+=`<button class="primary" onclick="setPhase('${next[0]}')">${next[1]}</button>`;
+    h+=`<h3>Print & hide these pieces</h3><ul>${commoners().map(p=>`<li>${p.piece.symbol} ${esc(p.piece.symbolName)} — code <b>${p.piece.code}</b> (for ${esc(p.name)})</li>`).join('')}</ul>
+    <p class="small">Also hide extra Grinch/coal pictures (traitors) and silver-star/pink-bauble pictures (creators), each with any code word on it.</p>
+    <h3>Progress</h3><ul>${S.players.map(p=>`<li>${esc(p.name)} — ${p.role} · tasks ${p.tasks.filter(x=>x.done).length}/${p.tasks.length} · round2 ${p.round2.filter(x=>x.done).length}/${p.round2.length}${p.role==='commoner'?' · piece '+(p.piece&&p.piece.found?'found':'hidden')+(p.pairDone?', lit ✓':''):''}</li>`).join('')}</ul>`;
+  }
+  h+=`<button class="ghost" style="color:#222;border-color:#222" onclick="resetGame()">Reset game</button></div>`;
+  return h;
+}
+function taskList(list){
+  const p=me(); if(!p)return'';
+  return p[list].map((t,i)=>`<div class="task"><label style="font-weight:normal">
+    <input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="toggleTask('${list}',${i})">
+    <span class="${t.done?'done':''}">${t.label?'<b>'+esc(t.label)+'</b><br>':''}${esc(t.text)}</span></label></div>`).join('');
+}
+function render(){
+  status();
+  const p=me(); let h=header();
+  if(!CFG&&S.players.length)h+=`<div class="card silver"><label>🧪 Test mode — view as player:</label>
+    <select onchange="meId=this.value;localStorage.setItem('ojxmas-me',meId);render()">
+    <option value="">(nobody)</option>${S.players.map(x=>`<option value="${x.id}" ${x.id===meId?'selected':''}>${esc(x.name)}${x.role?' — '+x.role:''}</option>`).join('')}</select></div>`;
+
+  if(S.phase==='lobby'){
+    h+=`<div class="card"><h2>🎄 Join the game</h2>`;
+    if(p)h+=`<p>You're in, <b>${esc(p.name)}</b>. Waiting for the host to deal the roles…</p>`;
+    else h+=`<label>Your name</label><input id="name" placeholder="e.g. OJ" autocomplete="off">
+      <button class="primary" onclick="joinGame()">Join</button>
+      <p class="small">You'll get a secret role card. Show no one. Trust no one.</p>`;
+    h+=`<h3>In the lobby (${S.players.length})</h3><p>${S.players.map(x=>`<span class="pill">${esc(x.name)}</span>`).join(' ')||'Nobody yet.'}</p></div>`;
+  }
+  else if(!p){
+    h+=`<div class="card"><h2>The game has started</h2><p>Ask the host if late joiners are allowed, or watch the big picture come together.</p></div>`+board();
+  }
+  else if(S.phase==='reveal'){
+    const cls=p.role==='traitor'?'green':p.role==='creator'?'silver':'';
+    const blurb={traitor:'You are the Grinch in the room. Plant tasks on commoners, blend in, and do not get caught.',
+      creator:'You secretly help the party shine. Complete your shared task together — without revealing you are a team.',
+      commoner:'Find your puzzle piece, pair up, complete your tasks — and watch out: one of your Round 2 tasks may have been planted by a traitor.'}[p.role];
+    h+=`<div class="card ${cls}"><p class="small">🤫 Secret card for ${esc(p.name)} — show no one.</p>
+      <div class="role">${p.role}</div><p>${blurb}</p>
+      ${p.role==='commoner'?`<p>Your secret: <i>${esc(p.secret)}</i></p>`:''}
+      ${p.ack?'<p><b>Got it.</b> Waiting for the host…</p>':`<button class="primary" onclick="ackRole()">I understand — hide my card</button>`}</div>`;
+  }
+  else if(S.phase==='plotting'){
+    if(p.role==='traitor'){
+      const mine=S.assignments.filter(a=>a.traitorId===meId);
+      h+=`<div class="card green"><h2>😈 Plotting time</h2>
+      <p>Secretly plant a task on a commoner. In Round 2 they must guess which of their tasks came from you. You score more if they do it and never spot it.</p>
+      <label>Target commoner</label><select id="target">${commoners().map(x=>`<option value="${x.id}">${esc(x.name)}${S.assignments.some(a=>a.targetId===x.id)?' (already planted)':''}</option>`).join('')}</select>
+      <label>Task to plant</label><select id="deck">${TRAITOR_DECK.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+      <button class="primary" onclick="assignTraitorTask()">Plant this task</button>
+      ${mine.length?`<h3>Planted by you</h3><ul>${mine.map(a=>`<li>${esc(byId(a.targetId)?.name)}: ${esc(a.text)}</li>`).join('')}</ul>`:''}</div>`;
+    }else h+=`<div class="card dark"><h2>🎅 The Grinch is plotting…</h2><p>Somewhere in this room, a traitor is choosing a task for someone. Act natural. Top up your drink.</p></div>`;
+  }
+  else if(S.phase==='round1'){
+    h+=board();
+    h+=`<div class="card"><h2>Round 1 — your tasks, ${esc(p.name)}</h2>${taskList('tasks')}
+      <label>Code word from your found picture</label><input id="code" placeholder="e.g. MISTLETOE" style="text-transform:uppercase">
+      <button class="primary" onclick="enterCode()">Log my find</button></div>`;
+    if(p.role==='commoner'){
+      h+=`<div class="card"><h2>🧩 Activate your piece</h2>`;
+      if(!p.piece.found)h+=`<p>Find your piece first — code <b>${p.piece.code}</b>, symbol ${p.piece.symbol} ${esc(p.piece.symbolName)}.</p>`;
+      else if(!p.paired)h+=`<p>Your piece is dormant. Find the player whose piece also shows ${p.piece.symbol} <b>${esc(p.piece.symbolName)}</b>, then confirm who they are:</p>
+        <select id="partner">${S.players.filter(x=>x.id!==meId).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+        <button class="primary" onclick="confirmPartner()">This is my partner</button>
+        <button class="ghost" style="color:#4a0010;border-color:#4a0010" onclick="soloPair()">Can't find them — go solo</button>`;
+      else if(!p.pairDone)h+=`<p><b>Paired!</b> Your joint interactive task:</p><p>${esc(p.pairTask)}</p>
+        <button class="primary" onclick="completePair()">We did it — light our pieces ✨</button>`;
+      else h+=`<p>✨ Your piece is lit on the big picture. Help others find their partners!</p>`;
+      h+=`</div>`;
+    }
+  }
+  else if(S.phase==='round2'){
+    h+=board();
+    h+=`<div class="card"><h2>Round 2 — ${esc(p.name)}</h2>`;
+    if(p.role==='commoner')h+=`<p>Three tasks. One of them <i>may</i> have been planted by the traitor. Do them all — then you'll guess which one it was.</p>${taskList('round2')}`;
+    else h+=`<p>Keep your cover. Finish any remaining tasks:</p>${taskList('tasks')}`;
+    h+=`</div>`;
+  }
+  else if(S.phase==='guess'){
+    if(p.role==='commoner'){
+      h+=`<div class="card"><h2>🕵️ The guess</h2><p>Which of these tasks was planted by the traitor? Choose carefully — +15 if you're right.</p>
+      ${p.round2.map((t,i)=>`<div class="task"><button class="${p.guess===i?'primary guessSel':'pink'}" style="width:100%;text-align:left;border-radius:14px" onclick="makeGuess(${i})">${p.guess===i?'✓ ':''}${esc(t.text)}</button></div>`).join('')}
+      ${p.guess>=0?'<p><b>Guess locked in.</b> Waiting for the reveal…</p>':''}</div>`;
+    }else h+=`<div class="card dark"><h2>🕵️ The commoners are guessing…</h2><p>${p.role==='traitor'?'Stay cool. Smile. Sip.':'Watch who sweats.'}</p></div>`;
+  }
+  else if(S.phase==='finale'){
+    const ranked=[...S.players].sort((a,b)=>score(b)-score(a));
+    h+=board();
+    h+=`<div class="card dark"><h2>🎉 The reveal</h2>
+      <p>The traitor${S.players.filter(x=>x.role==='traitor').length>1?'s were':' was'}: <b>${S.players.filter(x=>x.role==='traitor').map(x=>esc(x.name)).join(', ')}</b></p>
+      <p>Creators: ${S.players.filter(x=>x.role==='creator').map(x=>esc(x.name)).join(', ')||'—'}</p>
+      <h3>Planted tasks</h3><ul>${S.assignments.map(a=>{const t=byId(a.targetId);const task=t?.round2.find(x=>x.source==='traitor');
+        return `<li>${esc(byId(a.traitorId)?.name)} → ${esc(t?.name)}: “${esc(a.text)}” — ${task&&task.done?'completed':'not completed'}, ${t&&t.guess>=0&&t.round2[t.guess]===task?'spotted 🕵️':'went undetected 😈'}</li>`}).join('')||'<li>None planted.</li>'}</ul>
+      <h3>🏆 Scores</h3><ol>${ranked.map(x=>`<li>${esc(x.name)} (${x.role}) — <b>${score(x)}</b></li>`).join('')}</ol>
+      <p class="small">Naughty by nature, festive by choice. Merry Christmas 🎄</p></div>`;
+  }
+  h+=hostPanel();
+  $('#app').innerHTML=h;
+}
+(async()=>{ try{await loadRemote()}catch(e){saveMsg='could not load game — check config/schema';}
+  lastJSON=JSON.stringify(S); render();
+  if(CFG)setInterval(async()=>{ const ae=document.activeElement;
+    if(ae&&['INPUT','SELECT','TEXTAREA'].includes(ae.tagName))return;
+    try{await loadRemote(); const j=JSON.stringify(S); if(j!==lastJSON){lastJSON=j;render()}}catch(e){}
+  },2500);
+})();
+</script>
+</body></html>
