@@ -64,7 +64,7 @@ color:#ffd9e2;text-align:center;padding:8px 18px;border-radius:999px;font-size:1
 ul,ol{padding-left:22px;line-height:1.6}li{margin:5px 0}.guessSel{outline:3px solid #7fb800;outline-offset:2px}
 </style></head><body><div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v13-partyready';
+const VERSION='2026-12-22-v14-configcheck';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 const $=s=>document.querySelector(s); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -121,6 +121,8 @@ function normalizeState(){
   if(S.phase!=='live'&&S.phase!=='finale')S.phase='live';
   S.settings=S.settings||{traitors:1,hostPin:'2412'};
   S.players=S.players||[]; S.assignments=S.assignments||[]; S.tokens=S.tokens||{};
+  S.players=S.players.filter(p=>p&&p.id&&p.name&&p.role&&p.piece);
+  S.players.forEach(p=>{p.tasks=p.tasks||[];p.charges=p.charges||0});
 }
 async function loadRemote(){
   if(!CFG){const raw=localStorage.getItem('ojxmas-state'); if(raw)S=JSON.parse(raw); normalizeState(); return}
