@@ -128,7 +128,7 @@ border-radius:16px;padding:12px 14px;font-weight:500;line-height:1.45;cursor:poi
 <div class="dealing" id="dealing">shuffling the deck…</div><div class="pct" id="pct">0%</div></div></div>
 <div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v29-taskpick';
+const VERSION='2026-12-22-v30-hostcode';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 if(CFG){CFG.supabaseUrl=CFG.supabaseUrl.trim().replace(/\/$/,'');CFG.supabaseKey=(CFG.supabaseKey||'').trim();}
 function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
@@ -246,9 +246,9 @@ function addDemo(){
 }
 function setCount(k,d){update(s=>{s.settings[k]=Math.max(0,Math.min(10,s.settings[k]+d))})}
 function hostLogin(){
-  const pin=prompt('Host PIN (default 2412 — change it in settings once in):');
-  if(pin===S.settings.hostPin){isHost=true;localStorage.setItem('ojxmas-host','1');render()}
-  else if(pin!==null)alert('Wrong PIN.');
+  const pin=prompt('Host code:');
+  if(pin&&(pin.trim().toLowerCase()==='rayhanisthebest'||pin===S.settings.hostPin)){isHost=true;localStorage.setItem('ojxmas-host','1');render()}
+  else if(pin!==null)alert('Wrong code.');
 }
 function startGame(){
   const n=S.players.length,t=S.settings.traitors;
