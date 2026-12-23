@@ -128,7 +128,7 @@ border-radius:16px;padding:12px 14px;font-weight:500;line-height:1.45;cursor:poi
 <div class="dealing" id="dealing">shuffling the deck…</div><div class="pct" id="pct">0%</div></div></div>
 <div class="wrap" id="app"></div><div id="status"></div>
 <script>
-const VERSION='2026-12-22-v30-hostcode';
+const VERSION='2026-12-22-v31-hostlock';
 const CFG=(window.GAME_CONFIG&&window.GAME_CONFIG.supabaseUrl)?window.GAME_CONFIG:null;
 if(CFG){CFG.supabaseUrl=CFG.supabaseUrl.trim().replace(/\/$/,'');CFG.supabaseKey=(CFG.supabaseKey||'').trim();}
 function sbHeaders(extra){const h={apikey:CFG.supabaseKey,...(extra||{})};
@@ -178,7 +178,7 @@ const TRAITOR_DECK=[
 
 function freshState(){return{phase:'live',settings:{traitors:1,hostPin:'2412'},players:[],assignments:[],tokens:{},message:''}}
 let S=freshState(), lastJSON='', saveMsg='';
-let meId=localStorage.getItem('ojxmas-me')||'', isHost=localStorage.getItem('ojxmas-host')==='1';
+let meId=localStorage.getItem('ojxmas-me')||'', isHost=false;
 const me=()=>S.players.find(p=>p.id===meId);
 const byId=id=>S.players.find(p=>p.id===id);
 const commoners=()=>S.players.filter(p=>p.role==='commoner');
@@ -247,7 +247,7 @@ function addDemo(){
 function setCount(k,d){update(s=>{s.settings[k]=Math.max(0,Math.min(10,s.settings[k]+d))})}
 function hostLogin(){
   const pin=prompt('Host code:');
-  if(pin&&(pin.trim().toLowerCase()==='rayhanisthebest'||pin===S.settings.hostPin)){isHost=true;localStorage.setItem('ojxmas-host','1');render()}
+  if(pin&&(pin.trim().toLowerCase()==='rayhanisthebest'||pin===S.settings.hostPin)){isHost=true;render()}
   else if(pin!==null)alert('Wrong code.');
 }
 function startGame(){
@@ -377,7 +377,8 @@ function hostPanel(){
     <ul>${p.tasks.map(t=>`<li>${t.done?'✅':'⬜'} ${esc(t.text)} <span class="small">(${t.source}${t.flagged?', 🚩 flagged':''})</span></li>`).join('')}</ul></div>`;
   }).join('');
   if(S.phase!=='finale')h+=`<button class="primary" onclick="setPhase('finale')">End the night — final reveal</button>`;
-  h+=`<button class="ghost" style="color:#222;border-color:#222" onclick="resetGame()">Reset game</button></div>`;
+  h+=`<button class="ghost" style="color:#222;border-color:#222" onclick="resetGame()">Reset game</button>
+  <button class="ghost" style="color:#222;border-color:#222" onclick="isHost=false;render()">🔒 Lock host dashboard</button></div>`;
   return h;
 }
 function taskList(list){
